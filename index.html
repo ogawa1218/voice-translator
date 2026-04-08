@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Voice Translator v2 | 音声翻訳</title>
+  <style>
+    :root {
+      --bg:     #1e1f22;
+      --panel:  #27292d;
+      --text:   #d4d6db;
+      --orange: #f97316;
+      --oglow:  rgba(249,115,22,.35);
+      --muted:  #6b7280;
+      --border: #3a3c40;
+      --green:  #22c55e;
+      --red:    #ef4444;
+      --blue:   #60a5fa;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ────────────────────────────────── */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .logo {
+      width: 32px; height: 32px;
+      background: var(--orange);
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 17px; flex-shrink: 0;
+    }
+    header h1 { font-size: 16px; font-weight: 600; flex: 1; }
+
+    .hdr-btn {
+      background: var(--border);
+      border: none; border-radius: 8px;
+      padding: 6px 11px;
+      color: var(--text); cursor: pointer;
+      font-size: 12px; display: flex;
+      align-items: center; gap: 5px;
+      transition: background .15s;
+      white-space: nowrap;
+    }
+    .hdr-btn:hover { background: var(--orange); color: #fff; }
+    .hdr-btn .cnt {
+      background: var(--orange); color: #fff;
+      border-radius: 10px; padding: 1px 6px;
+      font-size: 11px; font-weight: 600;
+      min-width: 18px; text-align: center;
+    }
+    .hdr-btn:hover .cnt { background: rgba(255,255,255,.3); }
+
+    .speaking-badge {
+      display: none; align-items: center; gap: 5px;
+      font-size: 11px; color: var(--blue);
+      background: rgba(96,165,250,.1);
+      border: 1px solid rgba(96,165,250,.25);
+      border-radius: 20px; padding: 3px 9px;
+    }
+    .speaking-badge.on { display: flex; }
+    .wave { display: flex; gap: 2px; align-items: flex-end; height: 13px; }
+    .wave b {
+      display: block; width: 3px; background: var(--blue);
+      border-radius: 2px; animation: wv .7s ease-in-out infinite;
+    }
+    .wave b:nth-child(1){height:5px;animation-delay:0s}
+    .wave b:nth-child(2){height:11px;animation-delay:.1s}
+    .wave b:nth-child(3){height:8px;animation-delay:.2s}
+    .wave b:nth-child(4){height:11px;animation-delay:.3s}
+    .wave b:nth-child(5){height:5px;animation-delay:.4s}
+    @keyframes wv{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+
+    /* ── Language bar ───────────────────────────── */
+    .lang-bar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex; align-items: center; gap: 9px;
+      flex-shrink: 0;
+    }
+    .lang-select {
+      flex: 1; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; color: var(--text); font-size: 13px;
+      appearance: none; cursor: pointer; text-align: center;
+      transition: border-color .15s;
+    }
+    .lang-select:focus { outline: none; border-color: var(--orange); }
+    .swap-btn {
+      background: var(--border); border: none; border-radius: 8px;
+      width: 36px; height: 36px; color: var(--text);
+      cursor: pointer; font-size: 16px; transition: all .2s;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .swap-btn:hover { background: var(--orange); color: #fff; }
+
+    /* ── Error banner ───────────────────────────── */
+    .error-banner {
+      display: none; margin: 8px 14px 0;
+      background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.3);
+      border-radius: 8px; padding: 8px 12px;
+      font-size: 13px; color: #fca5a5; flex-shrink: 0;
+    }
+    .error-banner.on { display: block; }
+
+    /* ── Session chat ───────────────────────────── */
+    .chat {
+      flex: 1; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .chat::-webkit-scrollbar { width: 3px; }
+    .chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .empty {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 12px; color: var(--muted); text-align: center; padding: 24px;
+    }
+    .empty-icon { font-size: 48px; opacity: .4; }
+    .empty p  { font-size: 15px; line-height: 1.7; }
+    .empty small { font-size: 12px; opacity: .6; }
+
+    .msg-group { display: flex; flex-direction: column; gap: 7px; }
+    .bubble {
+      max-width: 82%; background: var(--panel);
+      border-radius: 13px; padding: 10px 13px;
+    }
+    .bubble.src { align-self: flex-start; border-left: 3px solid var(--orange); }
+    .bubble.tgt { align-self: flex-end;   border-right: 3px solid var(--blue); }
+    .bubble-lang {
+      font-size: 10px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px;
+    }
+    .bubble-text  { font-size: 15px; line-height: 1.55; }
+    .bubble-meta  { display: flex; align-items: center; justify-content: space-between; margin-top: 5px; }
+    .bubble-time  { font-size: 10px; color: var(--muted); }
+    .speak-icon {
+      font-size: 13px; cursor: pointer; opacity: .45;
+      transition: opacity .15s; background: none; border: none; color: inherit; padding: 0;
+    }
+    .speak-icon:hover { opacity: 1; }
+
+    /* ── Restaurant Phrases Section ──────────────── */
+    .phrases-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 12px 14px 0;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .phrases-header {
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .phrases-toggle {
+      width: 16px; height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--orange);
+      transition: transform .2s;
+    }
+    .phrases-toggle.closed { transform: rotate(-90deg); }
+    .phrases-header h3 {
+      font-size: 13px;
+      font-weight: 600;
+      flex: 1;
+      color: var(--text);
+    }
+    .phrases-content {
+      display: flex;
+      gap: 0;
+      max-height: 300px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .phrases-content.hidden {
+      display: none;
+    }
+    .phrase-tab {
+      padding: 10px 14px;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 60px;
+      text-align: center;
+      transition: background .15s;
+    }
+    .phrase-tab:last-child { border-right: none; }
+    .phrase-tab.active {
+      background: var(--panel);
+      color: var(--orange);
+      font-weight: 600;
+    }
+    .phrase-tab:hover { background: var(--panel); }
+    .phrases-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 14px;
+      overflow-y: auto;
+      min-width: 250px;
+    }
+    .phrase-item {
+      padding: 8px 10px;
+      background: var(--bg);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1.4;
+      transition: all .15s;
+      border: 1px solid transparent;
+    }
+    .phrase-item:hover {
+      background: var(--panel);
+      border-color: var(--orange);
+    }
+    .phrase-item small {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── Mode Toggle (Text/Voice) ───────────────── */
+    .input-mode-toggle {
+      display: flex;
+      gap: 6px;
+      margin: 8px 14px 0;
+      flex-shrink: 0;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 8px;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      transition: all .15s;
+    }
+    .mode-btn.active {
+      background: var(--orange);
+      color: #fff;
+      border-color: var(--orange);
+    }
+    .mode-btn:hover:not(.active) {
+      border-color: var(--orange);
+    }
+
+    /* ── Text Input ─────────────────────────────── */
+    .text-input-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px 0;
+      flex-shrink: 0;
+    }
+    .text-input-wrap.active {
+      display: flex;
+    }
+    .text-input-area {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      resize: none;
+      min-height: 60px;
+      font-family: inherit;
+    }
+    .text-input-area:focus {
+      outline: none;
+      border-color: var(--orange);
+    }
+    .text-submit-btn {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--orange);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .text-submit-btn:hover {
+      opacity: 0.9;
+      box-shadow: 0 2px 12px var(--oglow);
+    }
+    .text-submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ── Controls ───────────────────────────────── */
+    .controls {
+      background: var(--panel); border-top: 1px solid var(--border);
+      padding: 14px 16px 18px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      flex-shrink: 0;
+    }
+    .live-preview {
+      width: 100%; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 13px; font-size: 13px; color: var(--muted);
+      text-align: center; min-height: 40px; display: none;
+    }
+    .live-preview.on { display: block; }
+    .status-line {
+      font-size: 12px; color: var(--muted);
+      min-height: 16px; text-align: center;
+    }
+    .status-line.listening   { color: var(--green); }
+    .status-line.translating { color: var(--orange); }
+
+    .mic-btn {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: var(--orange); border: none; cursor: pointer;
+      font-size: 32px; display: grid; place-items: center;
+      box-shadow: 0 4px 20px var(--oglow);
+      transition: transform .15s, box-shadow .15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mic-btn:hover { transform: scale(1.06); box-shadow: 0 4px 28px var(--oglow); }
+    .mic-btn.active {
+      background: var(--red);
+      box-shadow: 0 4px 20px rgba(239,68,68,.4);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+    .mic-hint { font-size: 11px; color: var(--muted); }
+
+    .bottom-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .toggle-wrap {
+      display: flex; align-items: center; gap: 6px;
+      cursor: pointer; font-size: 12px; color: var(--muted); user-select: none;
+    }
+    .toggle {
+      appearance: none; width: 32px; height: 18px;
+      background: var(--border); border-radius: 9px;
+      position: relative; cursor: pointer; transition: background .2s;
+    }
+    .toggle:checked { background: var(--orange); }
+    .toggle::after {
+      content: ''; position: absolute;
+      width: 14px; height: 14px; background: #fff;
+      border-radius: 50%; top: 2px; left: 2px; transition: left .2s;
+    }
+    .toggle:checked::after { left: 16px; }
+
+    .clear-btn {
+      background: transparent; border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px;
+      color: var(--muted); cursor: pointer; font-size: 11px; transition: all .2s;
+    }
+    .clear-btn:hover { border-color: var(--red); color: var(--red); }
+    .shortcut-hint { font-size: 10px; color: var(--border); opacity: 0; transition: opacity .3s; }
+    body:not(.touch) .shortcut-hint { opacity: 1; }
+
+    /* ══════════════════════════════════════════════
+       HISTORY MODAL
+    ══════════════════════════════════════════════ */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,.65); backdrop-filter: blur(3px);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border-radius: 18px 18px 0 0;
+      width: 100%; max-width: 640px;
+      height: 88dvh;
+      display: flex; flex-direction: column;
+      animation: slideUp .25s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    .modal-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    .modal-header h2 { font-size: 16px; font-weight: 600; flex: 1; }
+    .modal-close {
+      background: var(--border); border: none; border-radius: 50%;
+      width: 30px; height: 30px; cursor: pointer;
+      color: var(--text); font-size: 16px;
+      display: grid; place-items: center; transition: background .15s;
+    }
+    .modal-close:hover { background: var(--red); color: #fff; }
+
+    /* search bar */
+    .search-wrap {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; gap: 8px; flex-shrink: 0;
+    }
+    .search-input {
+      flex: 1; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; color: var(--text); font-size: 13px;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { outline: none; border-color: var(--orange); }
+    .filter-select {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+      color: var(--text); font-size: 12px; appearance: none; cursor: pointer;
+    }
+
+    /* export toolbar */
+    .export-bar {
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; gap: 8px; align-items: center;
+      flex-shrink: 0; flex-wrap: wrap;
+    }
+    .export-bar span { font-size: 11px; color: var(--muted); margin-right: 2px; }
+    .exp-btn {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 7px; padding: 5px 11px;
+      color: var(--text); cursor: pointer; font-size: 12px;
+      transition: all .15s; display: flex; align-items: center; gap: 4px;
+    }
+    .exp-btn:hover { border-color: var(--orange); color: var(--orange); }
+    .exp-btn.danger:hover { border-color: var(--red); color: var(--red); }
+    .record-count { margin-left: auto; font-size: 11px; color: var(--muted); }
+
+    /* history list */
+    .hist-list {
+      flex: 1; overflow-y: auto; padding: 12px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .hist-list::-webkit-scrollbar { width: 3px; }
+    .hist-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .hist-item {
+      background: var(--bg); border-radius: 10px;
+      padding: 11px 13px; border: 1px solid var(--border);
+      transition: border-color .15s;
+    }
+    .hist-item:hover { border-color: var(--orange); }
+
+    .hist-meta {
+      display: flex; gap: 8px; align-items: center;
+      margin-bottom: 7px; flex-wrap: wrap;
+    }
+    .hist-date { font-size: 11px; color: var(--muted); }
+    .lang-tag {
+      font-size: 10px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 5px;
+      padding: 2px 7px; color: var(--muted);
+    }
+
+    .hist-texts { display: flex; flex-direction: column; gap: 5px; }
+    .hist-row { display: flex; gap: 8px; align-items: flex-start; }
+    .hist-label {
+      font-size: 10px; color: var(--muted); flex-shrink: 0;
+      min-width: 30px; padding-top: 2px;
+    }
+    .hist-text { font-size: 14px; line-height: 1.5; flex: 1; }
+    .hist-text.src-color { color: var(--orange); }
+    .hist-text.tgt-color { color: var(--blue); }
+
+    .hist-actions {
+      display: flex; gap: 8px; margin-top: 8px;
+      justify-content: flex-end;
+    }
+    .hist-act-btn {
+      background: none; border: 1px solid var(--border);
+      border-radius: 6px; padding: 3px 9px;
+      color: var(--muted); cursor: pointer; font-size: 11px; transition: all .15s;
+    }
+    .hist-act-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .hist-act-btn.del:hover { border-color: var(--red); color: var(--red); }
+
+    /* empty hist */
+    .hist-empty {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 10px; color: var(--muted); text-align: center; padding: 30px;
+    }
+    .hist-empty big { font-size: 40px; opacity: .35; }
+
+    /* highlight */
+    mark { background: rgba(249,115,22,.3); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+    /* Continuous mode indicator */
+    .continuous-indicator {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--green);
+      background: rgba(34,197,94,.1);
+      border: 1px solid rgba(34,197,94,.25);
+      border-radius: 20px;
+      padding: 3px 9px;
+    }
+    .continuous-indicator.on { display: flex; }
+    .continuous-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: continuousPulse 1s ease-in-out infinite;
+    }
+    @keyframes continuousPulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.5 } }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">🌐</div>
+  <h1>Voice Translator v2</h1>
+  <div class="continuous-indicator" id="continuousIndicator">
+    <div class="continuous-dot"></div>
+    連続モード
+  </div>
+  <div class="speaking-badge" id="speakBadge">
+    <div class="wave"><b></b><b></b><b></b><b></b><b></b></div>
+    読み上げ中
+  </div>
+  <button class="hdr-btn" id="histBtn">
+    📋 履歴 <span class="cnt" id="histCount">0</span>
+  </button>
+</header>
+
+<!-- ── Language bar ── -->
+<div class="lang-bar">
+  <select class="lang-select" id="srcLang">
+    <option value="ja">🇯🇵 日本語</option>
+    <option value="en">🇺🇸 English</option>
+    <option value="zh">🇨🇳 中文</option>
+    <option value="th">🇹🇭 ไทย</option>
+    <option value="ko">🇰🇷 한국어</option>
+  </select>
+  <button class="swap-btn" id="swapBtn" title="言語を入れ替え">⇄</button>
+  <select class="lang-select" id="tgtLang">
+    <option value="en" selected>🇺🇸 English</option>
+    <option value="ja">🇯🇵 日本語</option>
+    <option value="zh">🇨🇳 中文</option>
+    <option value="th">🇹🇭 ไทย</option>
+    <option value="ko">🇰🇷 한국어</option>
+  </select>
+</div>
+
+<div class="error-banner" id="errBanner"></div>
+
+<!-- ── Session chat ── -->
+<div class="chat" id="chat">
+  <div class="empty" id="emptyState">
+    <div class="empty-icon">🎙️</div>
+    <p>ボタンを押して話すと<br>リアルタイムで翻訳されます</p>
+    <small>複数の言語対応 | テキスト入力も可能</small>
+  </div>
+</div>
+
+<!-- ── Restaurant Phrases ── -->
+<div class="phrases-section" id="phrasesSection">
+  <div class="phrases-header" id="phrasesHeader">
+    <div class="phrases-toggle" id="phrasesToggle">▼</div>
+    <h3>飲食フレーズ集</h3>
+  </div>
+  <div class="phrases-content" id="phrasesContent">
+    <div class="phrase-tab active" data-category="greeting">接客</div>
+    <div class="phrase-tab" data-category="order">注文</div>
+    <div class="phrase-tab" data-category="payment">会計</div>
+    <div class="phrase-tab" data-category="emergency">緊急</div>
+    <div class="phrases-list" id="phrasesList"></div>
+  </div>
+</div>
+
+<!-- ── Input Mode Toggle ── -->
+<div class="input-mode-toggle">
+  <button class="mode-btn active" data-mode="voice" id="voiceModeBtn">🎤 音声入力</button>
+  <button class="mode-btn" data-mode="text" id="textModeBtn">📝 テキスト入力</button>
+</div>
+
+<!-- ── Text Input ── -->
+<div class="text-input-wrap" id="textInputWrap">
+  <textarea class="text-input-area" id="textInput" placeholder="翻訳したいテキストを入力してください..."></textarea>
+  <button class="text-submit-btn" id="textSubmitBtn">翻訳</button>
+</div>
+
+<!-- ── Controls ── -->
+<div class="controls">
+  <div class="live-preview" id="livePreview">…</div>
+  <div class="status-line" id="statusLine">マイクボタンを押して話してください</div>
+  <button class="mic-btn" id="micBtn">🎤</button>
+  <div class="mic-hint" id="micHint">タップして録音開始</div>
+  <div class="bottom-row">
+    <label class="toggle-wrap">
+      <input type="checkbox" class="toggle" id="autoSpeak" checked>
+      自動読み上げ
+    </label>
+    <label class="toggle-wrap">
+      <input type="checkbox" class="toggle" id="continuousMode">
+      連続会話モード
+    </label>
+    <button class="clear-btn" id="clearBtn">クリア</button>
+  </div>
+  <div class="shortcut-hint">Space キーで録音切替</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     HISTORY MODAL
+════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="翻訳履歴">
+
+    <div class="modal-header">
+      <h2>📋 翻訳履歴</h2>
+      <button class="modal-close" id="modalClose" title="閉じる">✕</button>
+    </div>
+
+    <div class="search-wrap">
+      <input class="search-input" id="searchInput" type="search" placeholder="原文・翻訳文を検索…">
+      <select class="filter-select" id="filterLang">
+        <option value="">すべての言語</option>
+        <option value="ja">🇯🇵 日本語</option>
+        <option value="en">🇺🇸 English</option>
+        <option value="zh">🇨🇳 中文</option>
+        <option value="th">🇹🇭 ไทย</option>
+        <option value="ko">🇰🇷 한국어</option>
+      </select>
+    </div>
+
+    <div class="export-bar">
+      <span>エクスポート:</span>
+      <button class="exp-btn" id="expCsv">⬇ CSV</button>
+      <button class="exp-btn" id="expJson">⬇ JSON</button>
+      <button class="exp-btn" id="expTxt">⬇ TXT</button>
+      <button class="exp-btn danger" id="clearAllBtn">🗑 全削除</button>
+      <span class="record-count" id="recordCount"></span>
+    </div>
+
+    <div class="hist-list" id="histList"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  LANGUAGE CONFIG
+// ══════════════════════════════════════════════
+const LANGS = {
+  ja: { name: '日本語', flag: '🇯🇵', speech: 'ja-JP', mt: 'ja' },
+  en: { name: 'English', flag: '🇺🇸', speech: 'en-US', mt: 'en' },
+  zh: { name: '中文', flag: '🇨🇳', speech: 'zh-CN', mt: 'zh-CN' },
+  th: { name: 'ไทย', flag: '🇹🇭', speech: 'th-TH', mt: 'th' },
+  ko: { name: '한국어', flag: '🇰🇷', speech: 'ko-KR', mt: 'ko' }
+};
+
+// ══════════════════════════════════════════════
+//  RESTAURANT PHRASES
+// ══════════════════════════════════════════════
+const RESTAURANT_PHRASES = {
+  greeting: [
+    { ja: 'いらっしゃいませ', en: 'Welcome' },
+    { ja: 'ご来店ありがとうございます', en: 'Thank you for coming' },
+    { ja: 'お席にご案内します', en: 'Let me show you to your seat' },
+    { ja: 'ご注文をお聞きします', en: 'Are you ready to order?' },
+    { ja: 'メニューをお持ちしました', en: 'Here is your menu' }
+  ],
+  order: [
+    { ja: 'こちらのお料理はいかがですか', en: 'How about this dish?' },
+    { ja: 'アレルギーはございますか', en: 'Do you have any allergies?' },
+    { ja: 'こちらは看板メニューです', en: 'This is our signature dish' },
+    { ja: 'お飲み物は何にされますか', en: 'What would you like to drink?' },
+    { ja: 'ご一緒でよろしいですか', en: 'Should I put everything on one bill?' }
+  ],
+  payment: [
+    { ja: 'お会計です', en: 'Here is your bill' },
+    { ja: 'カードでお支払いですか', en: 'Will you pay by card?' },
+    { ja: 'ご来店ありがとうございました', en: 'Thank you for dining with us' },
+    { ja: 'またのご来店をお待ちしております', en: 'We look forward to seeing you again' },
+    { ja: 'ご不明な点はございませんか', en: 'Do you have any questions?' }
+  ],
+  emergency: [
+    { ja: 'すみません、マネージャーを呼びます', en: 'Excuse me, let me get the manager' },
+    { ja: 'こちらは無料でお作り直しします', en: 'We will remake this for free' },
+    { ja: 'トイレはこちらです', en: 'The restroom is this way' },
+    { ja: '大丈夫ですか', en: 'Are you okay?' },
+    { ja: '医者を呼びましょうか', en: 'Should I call a doctor?' }
+  ]
+};
+
+// ══════════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════════
+const STORE_KEY = 'vt_history_v2';
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function saveHistory(arr) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(arr));
+}
+
+function pushRecord(rec) {
+  const arr = loadHistory();
+  arr.push(rec);
+  saveHistory(arr);
+  updateHistCount();
+}
+
+function deleteRecord(id) {
+  saveHistory(loadHistory().filter(r => r.id !== id));
+  updateHistCount();
+}
+
+function clearAllRecords() {
+  localStorage.removeItem(STORE_KEY);
+  updateHistCount();
+}
+
+function updateHistCount() {
+  const n = loadHistory().length;
+  document.getElementById('histCount').textContent = n;
+}
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let recog       = null;
+let isRecording = false;
+let wakeLock    = null;
+let currentInputMode = 'voice';
+
+// ══════════════════════════════════════════════
+//  DOM REFS
+// ══════════════════════════════════════════════
+const micBtn       = document.getElementById('micBtn');
+const micHint      = document.getElementById('micHint');
+const statusLine   = document.getElementById('statusLine');
+const livePreview  = document.getElementById('livePreview');
+const chatEl       = document.getElementById('chat');
+const emptyState   = document.getElementById('emptyState');
+const speakBadge   = document.getElementById('speakBadge');
+const errBanner    = document.getElementById('errBanner');
+const srcLangEl    = document.getElementById('srcLang');
+const tgtLangEl    = document.getElementById('tgtLang');
+const swapBtn      = document.getElementById('swapBtn');
+const autoSpeak    = document.getElementById('autoSpeak');
+const continuousMode = document.getElementById('continuousMode');
+const continuousIndicator = document.getElementById('continuousIndicator');
+const clearBtn     = document.getElementById('clearBtn');
+const histBtn      = document.getElementById('histBtn');
+const modalOverlay = document.getElementById('modalOverlay');
+const modalClose   = document.getElementById('modalClose');
+const searchInput  = document.getElementById('searchInput');
+const filterLang   = document.getElementById('filterLang');
+const histList     = document.getElementById('histList');
+const recordCount  = document.getElementById('recordCount');
+const expCsv       = document.getElementById('expCsv');
+const expJson      = document.getElementById('expJson');
+const expTxt       = document.getElementById('expTxt');
+const clearAllBtn  = document.getElementById('clearAllBtn');
+const textInput    = document.getElementById('textInput');
+const textSubmitBtn = document.getElementById('textSubmitBtn');
+const textInputWrap = document.getElementById('textInputWrap');
+const voiceModeBtn = document.getElementById('voiceModeBtn');
+const textModeBtn  = document.getElementById('textModeBtn');
+const phrasesHeader = document.getElementById('phrasesHeader');
+const phrasesToggle = document.getElementById('phrasesToggle');
+const phrasesContent = document.getElementById('phrasesContent');
+const phrasesList = document.getElementById('phrasesList');
+
+// ══════════════════════════════════════════════
+//  TOUCH DETECT
+// ══════════════════════════════════════════════
+if ('ontouchstart' in window) document.body.classList.add('touch');
+
+// ══════════════════════════════════════════════
+//  HAPTIC FEEDBACK
+// ══════════════════════════════════════════════
+function vibrate(pattern = 50) {
+  if (navigator.vibrate) {
+    navigator.vibrate(pattern);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  WAKE LOCK (prevent screen sleep)
+// ══════════════════════════════════════════════
+async function requestWakeLock() {
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+    } catch (err) {
+      console.log('Wake Lock failed:', err);
+    }
+  }
+}
+
+function releaseWakeLock() {
+  if (wakeLock) {
+    wakeLock.release().then(() => { wakeLock = null; });
+  }
+}
+
+// ══════════════════════════════════════════════
+//  TRANSLATION (MyMemory primary + LibreTranslate fallback)
+// ══════════════════════════════════════════════
+async function translate(text, src, tgt) {
+  if (src === tgt) return text;
+
+  try {
+    // Try MyMemory first
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${LANGS[src].mt}|${LANGS[tgt].mt}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const json = await res.json();
+    if (json.responseStatus === 200 && json.responseData.translatedText) {
+      return json.responseData.translatedText;
+    }
+  } catch (err) {
+    console.log('MyMemory failed, trying LibreTranslate:', err);
+  }
+
+  // Fallback to LibreTranslate
+  try {
+    const langMap = {
+      ja: 'ja', en: 'en', zh: 'zh', th: 'th', ko: 'ko'
+    };
+    const payload = {
+      q: text,
+      source: langMap[src] || src,
+      target: langMap[tgt] || tgt,
+      format: 'text'
+    };
+    const res = await fetch('https://libretranslate.com/translate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(8000)
+    });
+    const json = await res.json();
+    if (json.translatedText) {
+      return json.translatedText;
+    }
+  } catch (err) {
+    console.log('LibreTranslate also failed:', err);
+  }
+
+  throw new Error('翻訳APIが利用できません');
+}
+
+// ══════════════════════════════════════════════
+//  SPEECH RECOGNITION
+// ══════════════════════════════════════════════
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function startRec() {
+  if (!SR) { showErr('このブラウザは音声認識に対応していません。Chrome / Edge をご使用ください。'); return; }
+  recog = new SR();
+  recog.lang            = LANGS[srcLangEl.value].speech;
+  recog.continuous      = false;
+  recog.interimResults  = true;
+  recog.maxAlternatives = 1;
+
+  recog.onstart = () => {
+    isRecording = true;
+    vibrate(50);
+    micBtn.classList.add('active');
+    micBtn.textContent  = '⏹';
+    micHint.textContent = 'タップして停止';
+    setStatus('listening', '🎙 聞いています…');
+    livePreview.classList.add('on');
+    livePreview.textContent = '…';
+    hideErr();
+  };
+
+  recog.onresult = (e) => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      e.results[i].isFinal ? (final += t) : (interim += t);
+    }
+    livePreview.textContent = final || interim || '…';
+    if (final) doTranslate(final.trim());
+  };
+
+  recog.onerror = (e) => {
+    const msgs = {
+      'no-speech':   '音声が検出されませんでした。もう一度お試しください。',
+      'not-allowed': 'マイクへのアクセスが拒否されました。ブラウザの設定を確認してください。',
+      'network':     'ネットワークエラーが発生しました。接続を確認してください。'
+    };
+    showErr(msgs[e.error] || `音声認識エラー: ${e.error}`);
+    stopRec();
+  };
+
+  recog.onend = () => { if (isRecording) stopRec(); };
+  recog.start();
+}
+
+function stopRec() {
+  recog?.stop(); recog = null; isRecording = false;
+  vibrate(50);
+  micBtn.classList.remove('active');
+  micBtn.textContent  = '🎤';
+  micHint.textContent = 'タップして録音開始';
+  setStatus('', 'マイクボタンを押して話してください');
+  livePreview.classList.remove('on');
+}
+
+async function doTranslate(text, isFromPhrase = false) {
+  if (!text) return;
+  const src = srcLangEl.value, tgt = tgtLangEl.value;
+  stopRec();
+  setStatus('translating', '⚙ 翻訳中…');
+  try {
+    const translated = await translate(text, src, tgt);
+    const rec = {
+      id:         crypto.randomUUID(),
+      datetime:   new Date().toISOString(),
+      srcLang:    src,
+      tgtLang:    tgt,
+      original:   text,
+      translated: translated
+    };
+    pushRecord(rec);
+    addBubble(rec);
+    if (autoSpeak.checked) {
+      speak(translated, tgt);
+      if (continuousMode.checked && !isFromPhrase) {
+        // Auto-restart listening in target language
+        setTimeout(() => autoStartContinuous(tgt, src), 1000);
+      }
+    } else {
+      if (continuousMode.checked && !isFromPhrase) {
+        setTimeout(() => autoStartContinuous(tgt, src), 500);
+      }
+    }
+    setStatus('', 'マイクボタンを押して話してください');
+  } catch (err) {
+    showErr(`翻訳失敗: ${err.message}`);
+    addBubble({ id: null, datetime: new Date().toISOString(), srcLang: src, tgtLang: tgt,
+                original: text, translated: '⚠️ 翻訳に失敗しました' });
+    setStatus('', 'マイクボタンを押して話してください');
+  }
+}
+
+function autoStartContinuous(newSrc, newTgt) {
+  if (!continuousMode.checked) return;
+  srcLangEl.value = newSrc;
+  tgtLangEl.value = newTgt;
+  startRec();
+}
+
+// ══════════════════════════════════════════════
+//  SPEECH SYNTHESIS
+// ══════════════════════════════════════════════
+function speak(text, langKey) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = LANGS[langKey].speech; utter.rate = 0.92; utter.pitch = 1.0; utter.volume = 1.0;
+  const voices = window.speechSynthesis.getVoices();
+  const prefix = LANGS[langKey].speech.split('-')[0];
+  utter.voice = voices.find(v => v.lang === LANGS[langKey].speech)
+             || voices.find(v => v.lang.startsWith(prefix));
+  utter.onstart = () => speakBadge.classList.add('on');
+  utter.onend   = () => {
+    speakBadge.classList.remove('on');
+    if (continuousMode.checked && isRecording === false && currentInputMode === 'voice') {
+      // Continue continuous mode after speaking
+    }
+  };
+  utter.onerror = () => speakBadge.classList.remove('on');
+  window.speechSynthesis.speak(utter);
+}
+
+// ══════════════════════════════════════════════
+//  UI HELPERS
+// ══════════════════════════════════════════════
+function setStatus(cls, msg) {
+  statusLine.className  = 'status-line ' + cls;
+  statusLine.textContent = msg;
+}
+function showErr(msg) {
+  errBanner.textContent = msg; errBanner.classList.add('on');
+  setTimeout(() => errBanner.classList.remove('on'), 6000);
+}
+function hideErr() { errBanner.classList.remove('on'); }
+
+function fmtTime(iso) {
+  return new Date(iso).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+}
+function fmtDateTime(iso) {
+  return new Date(iso).toLocaleString('ja-JP', {
+    year:'numeric', month:'2-digit', day:'2-digit',
+    hour:'2-digit', minute:'2-digit', second:'2-digit'
+  });
+}
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════
+//  CHAT BUBBLES  (session only)
+// ══════════════════════════════════════════════
+function addBubble(rec) {
+  emptyState.style.display = 'none';
+  const g = document.createElement('div');
+  g.className = 'msg-group';
+  g.innerHTML = `
+    <div class="bubble src">
+      <div class="bubble-lang">${LANGS[rec.srcLang].flag} ${LANGS[rec.srcLang].name}</div>
+      <div class="bubble-text">${esc(rec.original)}</div>
+      <div class="bubble-meta">
+        <span class="bubble-time">${fmtTime(rec.datetime)}</span>
+        <button class="speak-icon" data-text="${esc(rec.original)}" data-lang="${rec.srcLang}" title="読み上げ">🔊</button>
+      </div>
+    </div>
+    <div class="bubble tgt">
+      <div class="bubble-lang">${LANGS[rec.tgtLang].flag} ${LANGS[rec.tgtLang].name}</div>
+      <div class="bubble-text">${esc(rec.translated)}</div>
+      <div class="bubble-meta">
+        <span class="bubble-time"></span>
+        <button class="speak-icon" data-text="${esc(rec.translated)}" data-lang="${rec.tgtLang}" title="読み上げ">🔊</button>
+      </div>
+    </div>`;
+  chatEl.appendChild(g);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+chatEl.addEventListener('click', e => {
+  const btn = e.target.closest('.speak-icon');
+  if (btn) speak(btn.dataset.text, btn.dataset.lang);
+});
+
+// ══════════════════════════════════════════════
+//  RESTAURANT PHRASES
+// ══════════════════════════════════════════════
+function renderPhrases(category) {
+  const phrases = RESTAURANT_PHRASES[category] || [];
+  phrasesList.innerHTML = phrases.map(p => `
+    <div class="phrase-item" data-text="${esc(p.ja)}">
+      <strong>${esc(p.ja)}</strong>
+      <small>${esc(p.en)}</small>
+    </div>
+  `).join('');
+}
+
+function initPhrases() {
+  renderPhrases('greeting');
+  const tabs = document.querySelectorAll('.phrase-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderPhrases(tab.dataset.category);
+    });
+  });
+  phrasesList.addEventListener('click', e => {
+    const item = e.target.closest('.phrase-item');
+    if (item) {
+      const text = item.dataset.text;
+      doTranslate(text, true);
+    }
+  });
+}
+
+phrasesHeader.addEventListener('click', () => {
+  phrasesContent.classList.toggle('hidden');
+  phrasesToggle.classList.toggle('closed');
+});
+
+// ══════════════════════════════════════════════
+//  INPUT MODE (TEXT / VOICE)
+// ══════════════════════════════════════════════
+voiceModeBtn.addEventListener('click', () => {
+  currentInputMode = 'voice';
+  voiceModeBtn.classList.add('active');
+  textModeBtn.classList.remove('active');
+  textInputWrap.classList.remove('active');
+  micBtn.style.display = 'grid';
+  micHint.style.display = 'block';
+});
+
+textModeBtn.addEventListener('click', () => {
+  currentInputMode = 'text';
+  textModeBtn.classList.add('active');
+  voiceModeBtn.classList.remove('active');
+  textInputWrap.classList.add('active');
+  micBtn.style.display = 'none';
+  micHint.style.display = 'none';
+  textInput.focus();
+});
+
+textSubmitBtn.addEventListener('click', () => {
+  const text = textInput.value.trim();
+  if (!text) return;
+  textInput.value = '';
+  doTranslate(text);
+});
+
+textInput.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') {
+    textSubmitBtn.click();
+  }
+});
+
+// ══════════════════════════════════════════════
+//  CONTINUOUS MODE
+// ══════════════════════════════════════════════
+continuousMode.addEventListener('change', () => {
+  if (continuousMode.checked) {
+    continuousIndicator.classList.add('on');
+    requestWakeLock();
+  } else {
+    continuousIndicator.classList.remove('on');
+    releaseWakeLock();
+  }
+});
+
+// ══════════════════════════════════════════════
+//  HISTORY MODAL
+// ══════════════════════════════════════════════
+function openModal() {
+  renderHistList();
+  modalOverlay.classList.add('open');
+  searchInput.focus();
+}
+function closeModal() { modalOverlay.classList.remove('open'); }
+
+function getFiltered() {
+  const q    = searchInput.value.toLowerCase().trim();
+  const lang = filterLang.value;
+  return loadHistory()
+    .filter(r => {
+      if (lang && r.srcLang !== lang && r.tgtLang !== lang) return false;
+      if (q && !r.original.toLowerCase().includes(q) && !r.translated.toLowerCase().includes(q)) return false;
+      return true;
+    })
+    .reverse(); // newest first
+}
+
+function highlight(text, q) {
+  if (!q) return esc(text);
+  const idx = text.toLowerCase().indexOf(q);
+  if (idx < 0) return esc(text);
+  return esc(text.slice(0, idx))
+    + '<mark>' + esc(text.slice(idx, idx + q.length)) + '</mark>'
+    + esc(text.slice(idx + q.length));
+}
+
+function renderHistList() {
+  const items = getFiltered();
+  const q     = searchInput.value.toLowerCase().trim();
+  recordCount.textContent = `${items.length} 件`;
+
+  if (items.length === 0) {
+    histList.innerHTML = `
+      <div class="hist-empty">
+        <big>📭</big>
+        <p>${q ? '検索結果がありません' : '翻訳履歴がありません'}</p>
+      </div>`;
+    return;
+  }
+
+  histList.innerHTML = items.map(r => `
+    <div class="hist-item" data-id="${r.id}">
+      <div class="hist-meta">
+        <span class="hist-date">${fmtDateTime(r.datetime)}</span>
+        <span class="lang-tag">${LANGS[r.srcLang].flag}→${LANGS[r.tgtLang].flag}
+          ${LANGS[r.srcLang].name} → ${LANGS[r.tgtLang].name}
+        </span>
+      </div>
+      <div class="hist-texts">
+        <div class="hist-row">
+          <span class="hist-label">原文</span>
+          <span class="hist-text src-color">${highlight(r.original, q)}</span>
+        </div>
+        <div class="hist-row">
+          <span class="hist-label">訳文</span>
+          <span class="hist-text tgt-color">${highlight(r.translated, q)}</span>
+        </div>
+      </div>
+      <div class="hist-actions">
+        <button class="hist-act-btn" data-action="speak-src" data-text="${esc(r.original)}" data-lang="${r.srcLang}">🔊 原文</button>
+        <button class="hist-act-btn" data-action="speak-tgt" data-text="${esc(r.translated)}" data-lang="${r.tgtLang}">🔊 訳文</button>
+        <button class="hist-act-btn del" data-action="del" data-id="${r.id}">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+histList.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const { action, text, lang, id } = btn.dataset;
+  if (action === 'speak-src' || action === 'speak-tgt') { speak(text, lang); }
+  if (action === 'del') {
+    deleteRecord(id);
+    btn.closest('.hist-item').remove();
+    updateHistCount();
+    const remaining = histList.querySelectorAll('.hist-item').length;
+    recordCount.textContent = `${remaining} 件`;
+    if (remaining === 0) renderHistList();
+  }
+});
+
+searchInput.addEventListener('input', renderHistList);
+filterLang.addEventListener('change', renderHistList);
+
+// ══════════════════════════════════════════════
+//  EXPORT
+// ══════════════════════════════════════════════
+function download(content, filename, mime) {
+  const blob = new Blob(['\uFEFF' + content], { type: mime }); // BOM for Excel compat
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportCsv() {
+  const rows = getFiltered();
+  if (!rows.length) { showErr('エクスポートするデータがありません'); return; }
+  const header = ['日時', '原言語', '翻訳言語', '原文', '翻訳文'];
+  const lines  = rows.map(r => [
+    fmtDateTime(r.datetime),
+    `${LANGS[r.srcLang].name}(${r.srcLang})`,
+    `${LANGS[r.tgtLang].name}(${r.tgtLang})`,
+    r.original, r.translated
+  ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+  download([header.join(','), ...lines].join('\r\n'),
+    `voice-translator-${today()}.csv`, 'text/csv;charset=utf-8');
+}
+
+function exportJson() {
+  const rows = getFiltered();
+  if (!rows.length) { showErr('エクスポートするデータがありません'); return; }
+  download(JSON.stringify(rows, null, 2),
+    `voice-translator-${today()}.json`, 'application/json;charset=utf-8');
+}
+
+function exportTxt() {
+  const rows = getFiltered();
+  if (!rows.length) { showErr('エクスポートするデータがありません'); return; }
+  const lines = rows.map(r =>
+    `[${fmtDateTime(r.datetime)}] ${LANGS[r.srcLang].name} → ${LANGS[r.tgtLang].name}\n` +
+    `原文: ${r.original}\n訳文: ${r.translated}\n` + '─'.repeat(50)
+  );
+  download(lines.join('\n'),
+    `voice-translator-${today()}.txt`, 'text/plain;charset=utf-8');
+}
+
+function today() {
+  return new Date().toISOString().slice(0,10);
+}
+
+expCsv.addEventListener('click', exportCsv);
+expJson.addEventListener('click', exportJson);
+expTxt.addEventListener('click', exportTxt);
+
+clearAllBtn.addEventListener('click', () => {
+  if (!confirm('すべての翻訳履歴を削除しますか？\nこの操作は元に戻せません。')) return;
+  clearAllRecords();
+  renderHistList();
+});
+
+// ══════════════════════════════════════════════
+//  EVENT WIRING
+// ══════════════════════════════════════════════
+micBtn.addEventListener('click', () => {
+  if (currentInputMode !== 'voice') return;
+  isRecording ? stopRec() : startRec();
+});
+
+histBtn.addEventListener('click', openModal);
+modalClose.addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
+
+swapBtn.addEventListener('click', () => {
+  const s = srcLangEl.value, t = tgtLangEl.value;
+  srcLangEl.value = t; tgtLangEl.value = s;
+});
+
+function avoidSame(a, b) {
+  if (a.value === b.value) {
+    const others = Object.keys(LANGS).filter(l => l !== a.value);
+    b.value = others[0] || 'en';
+  }
+}
+srcLangEl.addEventListener('change', () => avoidSame(srcLangEl, tgtLangEl));
+tgtLangEl.addEventListener('change', () => avoidSame(tgtLangEl, srcLangEl));
+
+clearBtn.addEventListener('click', () => {
+  chatEl.querySelectorAll('.msg-group').forEach(g => g.remove());
+  emptyState.style.display = '';
+});
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target === document.body && currentInputMode === 'voice') {
+    e.preventDefault();
+    micBtn.click();
+  }
+  if (e.code === 'Escape') closeModal();
+});
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+updateHistCount();
+initPhrases();
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.addEventListener('voiceschanged', () => {});
+}
+</script>
+</body>
+</html>
