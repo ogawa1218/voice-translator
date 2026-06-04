@@ -603,10 +603,11 @@
     <h3>飲食フレーズ集</h3>
   </div>
   <div class="phrases-content" id="phrasesContent">
-    <div class="phrase-tab active" data-category="greeting">接客</div>
-    <div class="phrase-tab" data-category="order">注文</div>
-    <div class="phrase-tab" data-category="payment">会計</div>
-    <div class="phrase-tab" data-category="emergency">緊急</div>
+    <div class="phrase-tab active" data-category="env_kitchen">環境(調理区)</div>
+    <div class="phrase-tab" data-category="hyg_kitchen">衛生(調理区)</div>
+    <div class="phrase-tab" data-category="quality_kitchen">品質(調理区)</div>
+    <div class="phrase-tab" data-category="env_hall">環境(ホール)</div>
+    <div class="phrase-tab" data-category="hyg_hall">衛生(ホール)</div>
     <div class="phrases-list" id="phrasesList"></div>
   </div>
 </div>
@@ -697,33 +698,115 @@ const LANGS = {
 //  RESTAURANT PHRASES
 // ══════════════════════════════════════════════
 const RESTAURANT_PHRASES = {
-  greeting: [
-    { ja: 'いらっしゃいませ', en: 'Welcome' },
-    { ja: 'ご来店ありがとうございます', en: 'Thank you for coming' },
-    { ja: 'お席にご案内します', en: 'Let me show you to your seat' },
-    { ja: 'ご注文をお聞きします', en: 'Are you ready to order?' },
-    { ja: 'メニューをお持ちしました', en: 'Here is your menu' }
+  env_kitchen: [
+    { ja: '1. 調理場の室温は25度以下に維持されていますか？', en: '1. Is the kitchen temperature maintained below 25°C?' },
+    { ja: '2. 炊飯器の温度センサーは綺麗に清掃されていますか？', en: '2. Is the rice cooker temperature sensor kept clean?' },
+    { ja: '3. 炊飯器の内釜のテフロン加工に剥がれや劣化はありませんか？', en: '3. Is there any peeling or deterioration of the Teflon coating in the rice cooker inner pot?' },
+    { ja: '4. 自動洗盤機や食洗機などの設備は正常に稼働していますか？', en: '4. Are all equipment, including automatic dishwashers, operating normally?' },
+    { ja: '5. コンベアで流す寿司皿に汚れや破損がないか確認しましたか？', en: '5. Have you checked if there is any dirt or damage on the sushi plates used on the conveyor?' },
+    { ja: '6. 寿司皿以外のすべての食器に汚れや欠けはありませんか？', en: '6. Are all tableware other than sushi plates free from dirt and chips?' },
+    { ja: '7. 調理器具や食材の保管容器に破損や汚れはありませんか？', en: '7. Are there any damaged or dirty cooking utensils or food storage containers?' },
+    { ja: '8. 洗浄済みのボウルが上向きで保管されていませんか？（下向きで保管してください）', en: '8. Are the washed bowls stored facing upwards? (Please store them facing downwards.)' },
+    { ja: '9. 冷蔵庫や冷凍庫の温度管理表は適切に記入されていますか？', en: '9. Are the refrigerator and freezer temperature management charts properly filled out?' },
+    { ja: '10. 調理場の床に水溜まりや濡れている場所はありませんか？', en: '10. Is there any standing water or wet areas on the kitchen floor?' },
+    { ja: '11. 調理場の床のタイルなどに破損やひび割れはありませんか？', en: '11. Are there any damaged or cracked tiles on the kitchen floor?' },
+    { ja: '12. 壁、天井、換気口などに油汚れや埃が溜まっていませんか？', en: '12. Is there any grease or dust accumulated on the walls, ceiling, or ventilation ducts?' }
   ],
-  order: [
-    { ja: 'こちらのお料理はいかがですか', en: 'How about this dish?' },
-    { ja: 'アレルギーはございますか', en: 'Do you have any allergies?' },
-    { ja: 'こちらは看板メニューです', en: 'This is our signature dish' },
-    { ja: 'お飲み物は何にされますか', en: 'What would you like to drink?' },
-    { ja: 'ご一緒でよろしいですか', en: 'Should I put everything on one bill?' }
+  hyg_kitchen: [
+    { ja: '13. 手洗い用の洗剤やペーパータオルは十分に補充されていますか？', en: '13. Are handwashing soap and paper towels sufficiently refilled?' },
+    { ja: '14. 手洗い場付近に、正しい手洗い手順（SOP）が掲示されていますか？', en: '14. Is the proper handwashing procedure (SOP) posted near the handwashing station?' },
+    { ja: '15. 1時間ごとの作業台の拭き上げとダスター交換、手洗いは行っていますか？', en: '15. Are hourly table wiping, duster replacement, and handwashing being performed?' },
+    { ja: '16. 30分ごとの手指およびエプロンのアルコール消毒は実施されていますか？', en: '16. Is hand and apron alcohol sanitization performed every 30 minutes?' },
+    { ja: '17. きれいなスポンジやブラシを使用していますか？ 予備はありますか？', en: '17. Are clean sponges and brushes being used, and is there backup stock?' },
+    { ja: '18. 刃先が欠けたり、変形した包丁を使用していませんか？', en: '18. Are you using any knives with chipped edges or deformed blades?' },
+    { ja: '19. 冷蔵庫・冷凍庫のフィルターや排気口に汚れや埃はありませんか？', en: '19. Are the refrigerator/freezer filters and exhaust ports free of dirt and dust?' },
+    { ja: '20. 冷蔵庫・冷凍庫の扉の表面や取っ手は清潔に保たれていますか？', en: '20. Are the surfaces and handles of the refrigerators/freezers kept clean?' },
+    { ja: '21. 素手（手袋なし）で調理作業を行っている従業員はいませんか？', en: '21. Are there any employees performing food preparation with bare hands?' },
+    { ja: '22. まな板の正しい洗浄および除菌手順について説明できますか？', en: '22. Can you explain the correct washing and sanitizing procedures for cutting boards?' },
+    { ja: '23. 食材の常温解凍や、生肉と同じ場所での解凍をしていませんか？', en: '23. Are you thawing ingredients at room temperature or near raw meat?' },
+    { ja: '24. 調理場内に適切なサニタイザー（除菌剤）が配備されていますか？', en: '24. Is there an appropriate amount of sanitizer deployed in the kitchen?' },
+    { ja: '25. 殺菌タオル（ダスター）専用のバケツは正しく用意されていますか？', en: '25. Are the buckets specifically for sanitizing towels properly prepared?' },
+    { ja: '26. 調理場のスタッフは全員、規定の制服を正しく着用していますか？', en: '26. Are all kitchen staff wearing the designated uniform correctly?' },
+    { ja: '27. 従業員の爪は短く切られ、マニュアル通りに整えられていますか？', en: '27. Are employees\' nails cut short and kept according to the manual?' },
+    { ja: '28. 交換用の手袋やマスクの在庫は十分にありますか？', en: '28. Is there sufficient stock of replacement gloves and masks?' },
+    { ja: '29. 冷蔵・冷凍庫の中に、段ボールのまま食材を保管していませんか？', en: '29. Are you storing ingredients in cardboard boxes inside the refrigerators/freezers?' },
+    { ja: '30. ペストコントロール（害虫駆除）は月に1回以上実施されていますか？', en: '30. Is pest control performed at least once a month?' },
+    { ja: '31. ペストコントロールの報告書や履歴は社内規定に従い保管されていますか？', en: '31. Are pest control reports and history stored according to regulations?' },
+    { ja: '32. 調理場内に虫の死骸や害虫の痕跡はありませんか？', en: '32. Are there any insect carcasses or signs of pests in the kitchen?' },
+    { ja: '33. 生肉は他の食材と分けて、一番下の段で保管していますか？', en: '33. Is raw meat stored on the bottom shelf, separated from other ingredients?' },
+    { ja: '34. 握り機や巻きシートの上に、食材パックや容器を直接重ねていませんか？', en: '34. Are you stacking food packs or containers directly on the sushi machines or rolling mats?' },
+    { ja: '35. 清鎖用具やメンテナンス工具は指定の位置に管理されていますか？', en: '35. Are cleaning tools and maintenance equipment kept in their designated places?' }
   ],
-  payment: [
-    { ja: 'お会計です', en: 'Here is your bill' },
-    { ja: 'カードでお支払いですか', en: 'Will you pay by card?' },
-    { ja: 'ご来店ありがとうございました', en: 'Thank you for dining with us' },
-    { ja: 'またのご来店をお待ちしております', en: 'We look forward to seeing you again' },
-    { ja: 'ご不明な点はございませんか', en: 'Do you have any questions?' }
+  quality_kitchen: [
+    { ja: '36. フライヤーの油の酸化度（酸価）を測定し、規定値内ですか？', en: '36. Did you measure the acid value of the frying oil, and is it within the limit?' },
+    { ja: '37. お米の砕米率（割れた米の比率）は10%未満になっていますか？', en: '37. Is the rice broken kernel ratio kept below 10%?' },
+    { ja: '38. シャリの炊飯手順（SOP）は、見える位置に掲示されていますか？', en: '38. Is the sushi rice cooking SOP posted in a highly visible location?' },
+    { ja: '39. お米の正しい浸水時間について説明できますか？', en: '39. Can you explain the correct soaking time for the rice?' },
+    { ja: '40. お米の正しい炊飯手順と水の量について説明できますか？', en: '40. Can you explain the correct rice cooking procedure and water ratio?' },
+    { ja: '41. シャリの正しい酢合わせ手順について説明できますか？', en: '41. Can you explain the correct vinegar mixing procedure for the sushi rice?' },
+    { ja: '42. すし酢パックの残液がないよう、最後まで絞り出しましたか？', en: '42. Did you squeeze out the sushi vinegar pack completely so no residue remains?' },
+    { ja: '43. コンテナ内未使用のシャリの上に、炊飯紙が正しく敷かれていますか？', en: '43. Is the cooking paper properly placed over the unused sushi rice container?' },
+    { ja: '44. シャリコンテナに消費期限が明確に記載されていますか？', en: '44. Is the expiration date clearly marked on the sushi rice container?' },
+    { ja: '45. シャリの炊飯スケジュール（炊飯計画表）は作成・運用されていますか？', en: '45. Is the rice cooking schedule created and followed?' },
+    { ja: '46. シャリの味、硬さ、匂いに異常はありませんか？', en: '46. Are the taste, texture, and aroma of the sushi rice normal?' },
+    { ja: '47. 握り寿司一貫あたりのシャリの重量は規定値内ですか？（許容±1g）', en: '47. Is the weight of the sushi rice per piece within the limit? (Tolerance ±1g)' },
+    { ja: '48. 巻物用のシャリの重量は規定値内ですか？（細巻+2g/中巻+3g/太巻+5g）', en: '48. Is the roll sushi rice weight within the limit? (Thin+2g/Medium+3g/Thick+5g)' },
+    { ja: '49. シャリの温度は基準を満たしていますか？（未使用45℃以上/使用中35℃以上）', en: '49. Is the sushi rice temperature within standards? (Unused >45°C, in-use >35°C)' },
+    { ja: '50. フライヤーの油温は香港規定の170℃から175℃に保たれていますか？', en: '50. Is the fryer oil temperature maintained between 170°C and 175°C (Hong Kong standard)?' },
+    { ja: '51. うどんの出汁や味噌汁のスープの温度は80℃以上を保っていますか？', en: '51. Are the temperatures of udon broth and miso soup kept above 80°C?' },
+    { ja: '52. シャリネットに破れや汚れはなく、清潔に保管されていますか？', en: '52. Is the rice cooking net free from damage and dirt, and stored cleanly?' },
+    { ja: '53. 仕込みネタの色、匂い、ぬめりなどの品質に異常はありませんか？', en: '53. Are the color, smell, and texture of the prepared toppings normal?' },
+    { ja: '54. 握り用ネタの切り分け重量はマニュアル通りですか？（許容±1g、5枚測定）', en: '54. Is the weight of cut toppings for nigiri compliant with the manual? (Tolerance ±1g, 5-piece test)' },
+    { ja: '55. 刺身用ネタの切り分け重量はマニュアル通りですか？（許容+1g、3枚測定）', en: '55. Is the weight of cut toppings for sashimi compliant with the manual? (Tolerance +1g, 3-piece test)' },
+    { ja: '56. 前日からの仕込み量は適切ですか？仕込み管理表を確認してください。', en: '56. Is the prep volume from the previous day appropriate? Please check the prep chart.' },
+    { ja: '57. 仕込み量の決定に、想定数や指数計算表を使用していますか？', en: '57. Are you using forecast numbers or formula sheets to decide the prep volume?' },
+    { ja: '58. 食材の賞味期限一覧表は、従業員が見やすい場所に掲示されていますか？', en: '58. Is the ingredient shelf life chart posted where employees can easily check it?' },
+    { ja: '59. すべての食材や仕込みネタに、賞味期限シールが正しく貼られていますか？', en: '59. Are expiration labels correctly attached to all ingredients and prepped items?' },
+    { ja: '60. 期限切れの食材や廃棄すべき商品は保管されていませんか？', en: '60. Are there any expired ingredients or products that should be discarded stored here?' },
+    { ja: '61. 冷蔵庫・冷凍庫内の食材は、先入れ先出しが徹底されていますか？', en: '61. Is the first-in, first-out rule strictly followed inside the refrigerators/freezers?' },
+    { ja: '62. 乾物棚の食材や調味料は、先入れ先出しが徹底されていますか？', en: '62. Is the first-in, first-out rule strictly followed on the dry goods shelves?' },
+    { ja: '63. 計量はかりは必要なポジションに正しく配備され、使用されていますか？', en: '63. Are scales properly deployed and used in the necessary positions?' },
+    { ja: '64. 食材用のはさみと、事務用のはさみは明確に区別して使用されていますか？', en: '64. Are ingredient shears and stationery scissors clearly separated and used?' },
+    { ja: '65. 過剰な在庫はありませんか？ 発注・納品サイクルは守られていますか？', en: '65. Is there any excess inventory? Are the ordering and delivery cycles followed?' }
   ],
-  emergency: [
-    { ja: 'すみません、マネージャーを呼びます', en: 'Excuse me, let me get the manager' },
-    { ja: 'こちらは無料でお作り直しします', en: 'We will remake this for free' },
-    { ja: 'トイレはこちらです', en: 'The restroom is this way' },
-    { ja: '大丈夫ですか', en: 'Are you okay?' },
-    { ja: '医者を呼びましょうか', en: 'Should I call a doctor?' }
+  env_hall: [
+    { ja: '66. 入り口の待合エリアに、お客様の案内用の候位表やシステムはありますか？', en: '66. Is there a waiting list or system for customer seating at the entrance?' },
+    { ja: '67. レジのクレジットカードや電子決済端末は、すべて正常に動作しますか？', en: '67. Do all credit card and e-payment terminals at the register work normally?' },
+    { ja: '68. 客席のBGMの音量は適切に調整されていますか？', en: '68. Is the volume of the background music in the dining area adjusted properly?' },
+    { ja: '69. 店舗前の看板や販促用のツールが汚れたり破損したりしていませんか？', en: '69. Are the storefront signs or promotional tools dirty or damaged?' },
+    { ja: '70. 現在展開中のプロモーションメニューは正しく更新されていますか？', en: '70. Are the currently running promotional menus correctly updated?' },
+    { ja: '71. 店舗の周辺や客席の床にゴミや埃は落ちていませんか？', en: '71. Is there any trash or dust on the floor around the store or in the seating area?' },
+    { ja: '72. 店舗のガラス窓やドアガラスは、手垢や汚れがなく綺麗ですか？', en: '72. Are the store windows and door glass clean without fingerprints or smudges?' },
+    { ja: '73. 店舗のガラス部分に、ひび割れや欠けなどの破損はありませんか？', en: '73. Are there any cracks or damage on the glass parts of the store?' },
+    { ja: '74. ガラス面に、公式以外の関係のない貼り紙や告知はありませんか？', en: '74. Are there any unauthorized or unrelated posters or notices on the glass?' },
+    { ja: '75. 店舗の入り口の自動ドアや扉はスムーズに開閉できますか？', en: '75. Do the entrance automatic doors or gates open and close smoothly?' },
+    { ja: '76. 看板や外灯、デジタルサイネージなどの照明器具は正常に点灯しますか？', en: '76. Do the signs, outdoor lights, and digital signage light up normally?' },
+    { ja: '77. 看板やデジタルサイネージの周囲に蜘蛛の巣やシールの剥がれはありませんか？', en: '77. Are there any cobwebs or peeling stickers around the signs and digital signage?' },
+    { ja: '78. 客席のエアコンから水滴が垂れたり、カビや汚れはありませんか？', en: '78. Is there any water dripping, mold, or dirt from the dining area AC units?' },
+    { ja: '79. 客席や通路の天井に、雨漏りやシミの跡はありませんか？', en: '79. Are there any signs of rain leaks or stains on the ceilings?' },
+    { ja: '80. 店内の照明で、電球切れやチカチカしている場所はありませんか？', en: '80. Are there any burned-out or flickering light bulbs in the dining area?' },
+    { ja: '81. 給水機（グラスフィラー）やポットに汚れや破損はありませんか？', en: '81. Are the water dispensers or pots dirty or damaged?' },
+    { ja: '82. 客席のメニューブックやPOPが汚れたり折れ曲がったりしていませんか？', en: '82. Are the menu books or POPs at the tables dirty or bent?' },
+    { ja: '83. 回転レーンや高速レーンの周辺に、ゴミや汚れはありませんか？', en: '83. Are the areas around the conveyor and express lanes free of trash and dirt?' },
+    { ja: '84. すべての回転レーンや高速レーンは正常に稼働していますか？', en: '84. Are all conveyor and express lanes operating normally?' },
+    { ja: '85. 客席の注文用タッチパネル（注文システム）は正常に動作しますか？', en: '85. Do the ordering tablets (ordering system) at the tables work normally?' },
+    { ja: '86. 回転レーンや高速レーンの照明に電球切れはありませんか？', en: '86. Are there any burned-out bulbs in the conveyor or express lane lighting?' },
+    { ja: '87. 店舗の入り口やお席のフロアマットは綺麗に清掃されていますか？', en: '87. Are the floor mats at the entrance and seating areas clean?' },
+    { ja: '88. ボックス席のシートや座面に破れや目立つ汚れはありませんか？', en: '88. Are there any tears or noticeable stains on the booth seats?' },
+    { ja: '89. テーブル席の椅子や子供用椅子に破損やガタつきはありませんか？', en: '89. Are any table chairs or high chairs damaged or wobbly?' },
+    { ja: '90. のれんに破れや汚れはなく、ロゴの表記ルールに違反していませんか？', en: '90. Is the noren free from tears and dirt, and compliant with the logo rules?' }
+  ],
+  hyg_hall: [
+    { ja: '91. 客席やウェイティングエリアに虫の死骸や害虫はいませんか？', en: '91. Are there any insect carcasses or pests in the dining or waiting areas?' },
+    { ja: '92. お客様用の湯呑、醤油皿、箸などの食器に汚れや欠けはありませんか？', en: '92. Are the customer teacups, soy sauce dishes, and chopsticks clean and chip-free?' },
+    { ja: '93. テーブル上の醤油差しや甘だれなどの容器は綺麗ですか？破損はありませんか？', en: '93. Are the condiment containers on the tables clean and free of damage?' },
+    { ja: '94. ホールの従業員は全員、規定の制服を清潔に正しく着用していますか？', en: '94. Are all front-of-house staff wearing the designated uniform cleanly and correctly?' },
+    { ja: '95. ホールの従業員の爪は短く、清潔に整えられていますか？', en: '95. Are the front-of-house employees\' nails short and kept clean?' },
+    { ja: '96. テーブルの表面や裏面、テーブルの脚の周りにベタつきや汚れはありませんか？', en: '96. Are the table surfaces, undersides, and legs free from stickiness and dirt?' },
+    { ja: '97. 客席周辺の床に、食べこぼしや油汚れのベタつきはありませんか？', en: '97. Is the floor in the dining area free from spilled food or greasy stickiness?' },
+    { ja: '98. ソファー席の隙間や子供用椅子に、食べかすやベタつきはありませんか？', en: '98. Are the couch crevices and high chairs free from food crumbs and stickiness?' },
+    { ja: '99. ホール内の設備（両替機、セルフレジなど）に故障しているものはありますか？', en: '99. Are there any wobbly or broken facilities (change machines, self-registers) in the hall?' },
+    { ja: '100. ドリンク用冷蔵ショーケースのフィルターや換気口は目詰まりしていませんか？', en: '100. Are the filters and vents of the drink display fridges free of clogging?' }
   ]
 };
 
@@ -1100,7 +1183,7 @@ function renderPhrases(category) {
 }
 
 function initPhrases() {
-  renderPhrases('greeting');
+  renderPhrases('env_kitchen');
   const tabs = document.querySelectorAll('.phrase-tab');
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
