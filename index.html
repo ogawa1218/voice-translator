@@ -853,6 +853,7 @@ let recog       = null;
 let isRecording = false;
 let wakeLock    = null;
 let currentInputMode = 'voice';
+let isSpeaking  = false;
 
 // ══════════════════════════════════════════════
 //  DOM REFS
@@ -998,32 +999,49 @@ function startRec() {
   };
 
   recog.onresult = (e) => {
+    if (isSpeaking) {
+      // 読み上げ中の音声はマイクが拾ってしまわないよう無視する
+      return;
+    }
     let interim = '', final = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const t = e.results[i][0].transcript;
       e.results[i].isFinal ? (final += t) : (interim += t);
     }
     livePreview.textContent = final || interim || '…';
-    if (final) doTranslate(final.trim());
+    if (final) {
+      doTranslate(final.trim());
+    }
   };
 
   recog.onerror = (e) => {
+    console.error('Speech recognition error:', e.error);
     const msgs = {
       'no-speech':   '音声が検出されませんでした。もう一度お試しください。',
       'not-allowed': 'マイクへのアクセスが拒否されました。ブラウザの設定を確認してください。',
       'network':     'ネットワークエラーが発生しました。接続を確認してください。'
     };
-    showErr(msgs[e.error] || `音声認識エラー: ${e.error}`);
-    stopRec();
+    // no-speech は無音時の自動停止なので、録音中ならエラー表示せずに再起動に任せる
+    if (e.error !== 'no-speech') {
+      showErr(msgs[e.error] || `音声認識エラー: ${e.error}`);
+    }
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      stopRec();
+    }
   };
 
   recog.onend = () => {
     if (isRecording) {
-      try {
-        recog.start();
-      } catch (err) {
-        console.error('音声認識の再起動に失敗しました:', err);
-      }
+      // セッション終了後、完全に停止してから再起動するために300msの遅延を設ける
+      setTimeout(() => {
+        if (isRecording && recog) {
+          try {
+            recog.start();
+          } catch (err) {
+            console.error('音声認識の再起動に失敗しました:', err);
+          }
+        }
+      }, 300);
     } else {
       stopRec();
     }
@@ -1044,7 +1062,12 @@ function stopRec() {
 async function doTranslate(text, isFromPhrase = false) {
   if (!text) return;
   const src = srcLangEl.value, tgt = tgtLangEl.value;
-  stopRec();
+  
+  // 定型文のタップやテキスト入力の場合は録音を停止する
+  if (isFromPhrase || currentInputMode === 'text') {
+    stopRec();
+  }
+  
   setStatus('translating', '⚙ 翻訳中…');
   try {
     const translated = await translate(text, src, tgt);
@@ -1069,12 +1092,21 @@ async function doTranslate(text, isFromPhrase = false) {
         setTimeout(() => autoStartContinuous(tgt, src), 500);
       }
     }
-    setStatus('', 'マイクボタンを押して話してください');
+    
+    if (isRecording) {
+      setStatus('listening', '🎙 聞いています…');
+    } else {
+      setStatus('', 'マイクボタンを押して話してください');
+    }
   } catch (err) {
     showErr(`翻訳失敗: ${err.message}`);
     addBubble({ id: null, datetime: new Date().toISOString(), srcLang: src, tgtLang: tgt,
                 original: text, translated: '⚠️ 翻訳に失敗しました' });
-    setStatus('', 'マイクボタンを押して話してください');
+    if (isRecording) {
+      setStatus('listening', '🎙 聞いています…');
+    } else {
+      setStatus('', 'マイクボタンを押して話してください');
+    }
   }
 }
 
@@ -1091,20 +1123,31 @@ function autoStartContinuous(newSrc, newTgt) {
 function speak(text, langKey) {
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
+  
+  isSpeaking = true; // 読み上げ開始フラグをセット
+  
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = LANGS[langKey].speech; utter.rate = 0.92; utter.pitch = 1.0; utter.volume = 1.0;
   const voices = window.speechSynthesis.getVoices();
   const prefix = LANGS[langKey].speech.split('-')[0];
   utter.voice = voices.find(v => v.lang === LANGS[langKey].speech)
              || voices.find(v => v.lang.startsWith(prefix));
-  utter.onstart = () => speakBadge.classList.add('on');
+             
+  utter.onstart = () => {
+    speakBadge.classList.add('on');
+    isSpeaking = true;
+  };
   utter.onend   = () => {
     speakBadge.classList.remove('on');
+    isSpeaking = false;
     if (continuousMode.checked && isRecording === false && currentInputMode === 'voice') {
       // Continue continuous mode after speaking
     }
   };
-  utter.onerror = () => speakBadge.classList.remove('on');
+  utter.onerror = () => {
+    speakBadge.classList.remove('on');
+    isSpeaking = false;
+  };
   window.speechSynthesis.speak(utter);
 }
 
