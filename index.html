@@ -570,6 +570,7 @@
     <option value="ja">🇯🇵 日本語</option>
     <option value="en">🇺🇸 English</option>
     <option value="zh">🇨🇳 中文</option>
+    <option value="zh-HK">🇭🇰 広東語</option>
     <option value="th">🇹🇭 ไทย</option>
     <option value="ko">🇰🇷 한국어</option>
   </select>
@@ -578,6 +579,7 @@
     <option value="en" selected>🇺🇸 English</option>
     <option value="ja">🇯🇵 日本語</option>
     <option value="zh">🇨🇳 中文</option>
+    <option value="zh-HK">🇭🇰 広東語</option>
     <option value="th">🇹🇭 ไทย</option>
     <option value="ko">🇰🇷 한국어</option>
   </select>
@@ -659,6 +661,7 @@
         <option value="ja">🇯🇵 日本語</option>
         <option value="en">🇺🇸 English</option>
         <option value="zh">🇨🇳 中文</option>
+        <option value="zh-HK">🇭🇰 広東語</option>
         <option value="th">🇹🇭 ไทย</option>
         <option value="ko">🇰🇷 한국어</option>
       </select>
@@ -685,6 +688,7 @@ const LANGS = {
   ja: { name: '日本語', flag: '🇯🇵', speech: 'ja-JP', mt: 'ja' },
   en: { name: 'English', flag: '🇺🇸', speech: 'en-US', mt: 'en' },
   zh: { name: '中文', flag: '🇨🇳', speech: 'zh-CN', mt: 'zh-CN' },
+  'zh-HK': { name: '広東語', flag: '🇭🇰', speech: 'zh-HK', mt: 'zh-HK' },
   th: { name: 'ไทย', flag: '🇹🇭', speech: 'th-TH', mt: 'th' },
   ko: { name: '한국어', flag: '🇰🇷', speech: 'ko-KR', mt: 'ko' }
 };
@@ -894,7 +898,7 @@ function startRec() {
   if (!SR) { showErr('このブラウザは音声認識に対応していません。Chrome / Edge をご使用ください。'); return; }
   recog = new SR();
   recog.lang            = LANGS[srcLangEl.value].speech;
-  recog.continuous      = false;
+  recog.continuous      = true;
   recog.interimResults  = true;
   recog.maxAlternatives = 1;
 
@@ -930,7 +934,17 @@ function startRec() {
     stopRec();
   };
 
-  recog.onend = () => { if (isRecording) stopRec(); };
+  recog.onend = () => {
+    if (isRecording) {
+      try {
+        recog.start();
+      } catch (err) {
+        console.error('音声認識の再起動に失敗しました:', err);
+      }
+    } else {
+      stopRec();
+    }
+  };
   recog.start();
 }
 
@@ -1335,6 +1349,12 @@ clearBtn.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key.toLowerCase() === 'q') {
+    e.preventDefault();
+    if (currentInputMode === 'voice') {
+      micBtn.click();
+    }
+  }
   if (e.code === 'Space' && e.target === document.body && currentInputMode === 'voice') {
     e.preventDefault();
     micBtn.click();
